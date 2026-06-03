@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1A3D2B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Инвест">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Инвест-трекер</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; background: #fff; color: #0D0D0D; min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
+  .header { background: #F4F6F4; border-bottom: 1px solid #2A2A2A; padding: 18px 20px; padding-top: calc(18px + env(safe-area-inset-top)); box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .header-label { font-size: 10px; letter-spacing: 2px; color: #1A3D2B; text-transform: uppercase; margin-bottom: 3px; font-weight: 600; }
+  .header-title { font-size: 20px; font-weight: 700; }
+  .header-sub { font-size: 11px; color: #6A7A6A; margin-top: 3px; }
+  .notice { padding: 10px 14px; margin: 10px 16px 0; border-radius: 10px; font-size: 12px; display: none; }
+  .notice.show { display: block; }
+  .notice.amber { background: #FFF8E8; border: 1px solid #C8A040; color: #7A5010; }
+  .notice.green  { background: #E8F5EC; border: 1px solid #2A4A35; color: #1A3D2B; }
+  .content { padding: 16px; max-width: 480px; margin: 0 auto; }
+  .card { background: #F4F6F4; border: 1px solid #2A2A2A; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .label { font-size: 11px; color: #6A7A6A; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-bottom: 8px; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn { flex: 1; padding: 10px 4px; border-radius: 8px; border: 1px solid #2A2A2A; background: #F4F6F4; color: #3A4A3A; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.15s; }
+  .btn.active { background: #1A3D2B; border-color: #1A3D2B; color: #fff; }
+  .input-card { background: #F4F6F4; border: 1px solid #2A2A2A; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .input-card input { width: 100%; border: none; background: transparent; font-size: 20px; font-weight: 700; color: #0D0D0D; outline: none; }
+  .input-hint { font-size: 10px; color: #1A3D2B; margin-top: 3px; }
+  .holdings-card { background: #F4F6F4; border: 1px solid #2A2A2A; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .holdings-grid { display: grid; gap: 8px; margin-bottom: 14px; }
+  .h-box { background: #fff; border: 1px solid #2A2A2A; border-radius: 10px; padding: 10px 12px; }
+  .h-box .ticker { font-size: 10px; color: #6A7A6A; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-bottom: 4px; }
+  .h-box input { width: 100%; border: none; background: transparent; font-size: 17px; font-weight: 700; outline: none; color: #0D0D0D; }
+  .bar-wrap { margin-bottom: 10px; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-track { background: #E0E8E0; border-radius: 4px; height: 8px; position: relative; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+  .bar-marker { position: absolute; top: 0; width: 2px; height: 100%; background: #3A4A3A; }
+  .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .nav-btn { background: #F4F6F4; border: 1px solid #2A2A2A; color: #0D0D0D; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+  .main-card { background: #F4F6F4; border: 1px solid #2A2A2A; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .invest-banner { background: #E8EDE8; border: 1px solid #2A4A35; border-radius: 8px; padding: 10px; text-align: center; margin-bottom: 16px; font-size: 15px; font-weight: 700; color: #1A3D2B; }
+  .stock-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 12px; margin-bottom: 6px; background: #FAFAFA; border-radius: 8px; border: 1px solid #2A2A2A; }
+  .stock-item.skip { background: #F5E8E8; border-color: #8A2A2A; }
+  .stock-item.pending { background: #FFFBF0; border-color: #C8A040; opacity: 0.75; }
+  .stock-name { font-weight: 600; font-size: 14px; }
+  .stock-sub { font-size: 11px; color: #3A4A3A; margin-top: 2px; }
+  .stock-sub.err { color: #5A1A1A; }
+  .tip { font-size: 12px; color: #4A4A2A; padding: 8px 12px; background: #F5F5E8; border: 1px solid #3A3A1A; border-radius: 7px; margin-top: 6px; }
+  .footer-tip { background: #F5F5E8; border: 1px solid #3A3A1A; border-radius: 12px; padding: 13px 15px; font-size: 13px; color: #4A4A2A; margin-bottom: 24px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">Инвест-трекер</div>
+  <div class="header-title">Мой путь к 100K ₽/мес</div>
+  <div class="header-sub" id="header-sub"></div>
+</div>
+
+<div class="notice amber" id="notice-soon">🛢️ <strong>Лукойл</strong> подключается в следующем месяце — готовься!</div>
+<div class="notice green"  id="notice-active">🛢️ <strong>Лукойл подключён!</strong> Доли: Сбер 35% · Лукойл 30% · МТС 20% · TTLK 15%</div>
+
+<div class="content">
+
+  <div class="card">
+    <div class="label">Бюджет на месяц</div>
+    <div class="btn-row" id="budget-btns">
+      <button class="btn"        onclick="setBudget(0,this)">0 ₽</button>
+      <button class="btn"        onclick="setBudget(5000,this)">5K</button>
+      <button class="btn"        onclick="setBudget(10000,this)">10K</button>
+      <button class="btn active" onclick="setBudget(20000,this)">20K</button>
+    </div>
+  </div>
+
+  <div class="input-card">
+    <div class="label">Дивиденды этого месяца</div>
+    <div style="display:flex;align-items:center;gap:4px">
+      <input type="number" inputmode="numeric" placeholder="0" id="div-input" oninput="updateDivs(this.value)">
+      <span style="font-size:15px;color:#3A4A3A">₽</span>
+    </div>
+    <div class="input-hint" id="div-hint" style="display:none"></div>
+  </div>
+
+  <div class="holdings-card">
+    <div class="label">Сколько акций у меня сейчас</div>
+    <div class="holdings-grid" id="holdings-grid"></div>
+    <div class="label">Текущие доли vs цель</div>
+    <div id="bars"></div>
+    <div style="font-size:11px;color:#6A7A6A;margin-top:8px" id="port-val"></div>
+  </div>
+
+  <div class="month-nav">
+    <button class="nav-btn" onclick="prevMonth()">‹</button>
+    <div style="text-align:center">
+      <div style="font-size:17px;font-weight:700" id="month-label"></div>
+      <div style="font-size:12px;color:#6A7A6A;margin-top:2px" id="month-sub"></div>
+    </div>
+    <button class="nav-btn" onclick="nextMonth()">›</button>
+  </div>
+
+  <div class="main-card" id="main-card"></div>
+
+  <div class="footer-tip">💡 Покупай то что сильнее всего отстаёт от целевой доли. Дивиденды добавь выше — они войдут в расчёт.</div>
+
+</div>
+
+<script>
+const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const LKOH_DATE = new Date(2026, 9, 1);
+
+const ALL_STOCKS = {
+  sber: { name: "Сбербанк ап", ticker: "SBERP", price: 324,   lotSize: 1,    color: "#1A3D2B" },
+  lkoh: { name: "Лукойл",      ticker: "LKOH",  price: 6800,  lotSize: 1,    color: "#7A3A10" },
+  mts:  { name: "МТС",         ticker: "MTSS",  price: 230,   lotSize: 10,   color: "#2A4A5A" },
+  ttlk: { name: "Таттелеком",  ticker: "TTLK",  price: 0.589, lotSize: 1000, color: "#4A4A2A" },
+};
+
+const TARGET_3 = { sber: 0.65, mts: 0.20, ttlk: 0.15 };
+const TARGET_4 = { sber: 0.35, lkoh: 0.30, mts: 0.20, ttlk: 0.15 };
+
+const now = new Date();
+let state = { month: now.getMonth(), year: now.getFullYear(), budget: 20000, dividends: 0 };
+
+// Persist holdings in localStorage
+function saveHoldings() {
+  const h = {};
+  Object.keys(ALL_STOCKS).forEach(id => {
+    const el = document.getElementById('h-' + id);
+    if (el) h[id] = el.value;
+  });
+  try { localStorage.setItem('holdings', JSON.stringify(h)); } catch(e) {}
+}
+
+function loadHoldings() {
+  try { return JSON.parse(localStorage.getItem('holdings') || '{}'); } catch(e) { return {}; }
+}
+
+function lc(id) { return ALL_STOCKS[id].price * ALL_STOCKS[id].lotSize; }
+function isLkohActive(m, y) { return new Date(y, m, 1) >= LKOH_DATE; }
+function isLkohSoon(m, y) {
+  const diff = (LKOH_DATE - new Date(y, m, 1)) / (1000*60*60*24*30);
+  return diff > 0 && diff <= 1;
+}
+function getTarget(m, y) { return isLkohActive(m, y) ? TARGET_4 : TARGET_3; }
+function getActiveIds(m, y) { return isLkohActive(m, y) ? ['sber','lkoh','mts','ttlk'] : ['sber','mts','ttlk']; }
+
+function getH() {
+  const h = {};
+  Object.keys(ALL_STOCKS).forEach(id => {
+    const el = document.getElementById('h-' + id);
+    h[id] = el ? (parseInt(el.value) || 0) : 0;
+  });
+  return h;
+}
+
+function calcPort(h, target) {
+  const weights = {}, gaps = {};
+  let total = 0;
+  Object.keys(target).forEach(id => { total += (h[id]||0) * ALL_STOCKS[id].price; });
+  Object.keys(target).forEach(id => {
+    weights[id] = total > 0 ? ((h[id]||0) * ALL_STOCKS[id].price) / total : 0;
+    gaps[id] = target[id] - weights[id];
+  });
+  return { total, weights, gaps };
+}
+
+function allocate(invest, h, target) {
+  const port = calcPort(h, target);
+  const order = Object.keys(target).sort((a, b) => port.gaps[b] - port.gaps[a]);
+  let rem = invest;
+  const lots = {};
+  Object.keys(target).forEach(id => lots[id] = 0);
+  for (const id of order) {
+    const cost = lc(id);
+    if (rem < cost) continue;
+    const targetVal = target[id] * (port.total + invest);
+    const curVal = (h[id]||0) * ALL_STOCKS[id].price;
+    let n = Math.max(1, Math.floor(Math.min(Math.max(0, targetVal - curVal), rem) / cost));
+    if (n * cost > rem) n = Math.floor(rem / cost);
+    if (n > 0) { lots[id] = n; rem -= n * cost; }
+  }
+  for (const id of order) {
+    const cost = lc(id);
+    if (rem >= cost) { const ex = Math.floor(rem / cost); lots[id] += ex; rem -= ex * cost; }
+  }
+  return { lots, leftover: rem };
+}
+
+function buildGrid(activeIds) {
+  const saved = loadHoldings();
+  const grid = document.getElementById('holdings-grid');
+  grid.style.gridTemplateColumns = activeIds.length === 4 ? '1fr 1fr' : '1fr 1fr 1fr';
+  // preserve existing values from DOM first
+  const current = {};
+  Object.keys(ALL_STOCKS).forEach(id => {
+    const el = document.getElementById('h-' + id);
+    if (el) current[id] = el.value;
+  });
+  grid.innerHTML = activeIds.map(id => `
+    <div class="h-box">
+      <div class="ticker">${ALL_STOCKS[id].ticker}</div>
+      <input type="number" inputmode="numeric" placeholder="0" id="h-${id}"
+        value="${current[id] !== undefined ? current[id] : (saved[id] || '')}"
+        oninput="saveHoldings();render()">
+    </div>`).join('');
+}
+
+function setBudget(v, btn) {
+  state.budget = v;
+  document.querySelectorAll('#budget-btns .btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function updateDivs(v) {
+  state.dividends = parseInt(v) || 0;
+  const hint = document.getElementById('div-hint');
+  if (state.dividends > 0) { hint.textContent = `+${state.dividends.toLocaleString()} к бюджету`; hint.style.display = 'block'; }
+  else hint.style.display = 'none';
+  render();
+}
+
+function prevMonth() { if (state.month === 0) { state.month = 11; state.year--; } else state.month--; render(); }
+function nextMonth() { if (state.month === 11) { state.month = 0; state.year++; } else state.month++; render(); }
+
+function render() {
+  const { month, year, budget, dividends } = state;
+  const lkohActive = isLkohActive(month, year);
+  const lkohSoon   = isLkohSoon(month, year);
+  const target = getTarget(month, year);
+  const activeIds = getActiveIds(month, year);
+  const invest = budget + dividends;
+
+  document.getElementById('notice-soon').classList.toggle('show', lkohSoon && !lkohActive);
+  document.getElementById('notice-active').classList.toggle('show', lkohActive);
+  document.getElementById('header-sub').textContent = lkohActive
+    ? 'Сбер 35% · Лукойл 30% · МТС 20% · TTLK 15%'
+    : 'Сбер 65% · МТС 20% · TTLK 15%';
+  document.getElementById('month-label').textContent = `${MONTHS[month]} ${year}`;
+  document.getElementById('month-sub').textContent = lkohActive ? '🧠 По отстающим долям' : '📊 По целевым долям';
+
+  buildGrid(activeIds);
+  const h = getH();
+  const port = calcPort(h, target);
+
+  document.getElementById('bars').innerHTML = activeIds.map(id => {
+    const s = ALL_STOCKS[id];
+    const cur = (port.weights[id] * 100).toFixed(1);
+    const tgt = (target[id] * 100).toFixed(0);
+    const behind = port.gaps[id] > 0.03;
+    return `<div class="bar-wrap">
+      <div class="bar-top">
+        <span style="font-weight:600">${s.name}</span>
+        <span style="color:${behind?'#5A1A1A':'#1A3D2B'}">${cur}% <span style="color:#6A7A6A">/ ${tgt}%</span></span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${Math.min(parseFloat(cur),100)}%;background:${behind?'#8A2A2A':'#1A3D2B'}"></div>
+        <div class="bar-marker" style="left:${tgt}%"></div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('port-val').textContent = port.total > 0
+    ? `Стоимость портфеля: ${port.total.toLocaleString('ru-RU',{maximumFractionDigits:0})} ₽` : '';
+
+  const card = document.getElementById('main-card');
+  let html = '';
+  if (invest > 0) html += `<div class="invest-banner">${invest.toLocaleString()} ₽ → все в акции</div>`;
+  html += `<div class="label">Покупаем:</div>`;
+
+  if (invest === 0) {
+    activeIds.forEach(id => {
+      const s = ALL_STOCKS[id];
+      html += `<div class="stock-item skip" style="border-left:3px solid #8A2A2A">
+        <div><div class="stock-name">${s.name}</div><div class="stock-sub err">1 лот = ${lc(id).toLocaleString()} ₽</div></div>
+        <div style="font-weight:700;font-size:13px;color:#5A1A1A">пропускаем</div></div>`;
+    });
+    if (!lkohActive) html += pendingRow();
+  } else {
+    const { lots, leftover } = allocate(invest, h, target);
+    activeIds.forEach(id => {
+      const s = ALL_STOCKS[id];
+      const n = lots[id], cost = lc(id), canAfford = n > 0;
+      const behind = port.gaps[id] > 0.03;
+      const badge = `<span style="font-size:10px;padding:1px 6px;border-radius:4px;font-weight:600;margin-left:6px;background:${behind?'#F5E8E8':'#E8EDE8'};color:${behind?'#5A1A1A':'#1A3D2B'}">${(port.weights[id]*100).toFixed(0)}%→${(target[id]*100).toFixed(0)}%</span>`;
+      if (canAfford) {
+        html += `<div class="stock-item" style="border-left:3px solid ${s.color}">
+          <div><div class="stock-name">${s.name}${badge}</div>
+          <div class="stock-sub">${s.ticker} · ${n} лот${n!==1?'ов':''} × ${cost.toLocaleString()} ₽</div></div>
+          <div style="font-weight:700;font-size:15px;color:${s.color}">${(n*cost).toLocaleString()} ₽</div></div>`;
+      } else {
+        const needed = Math.ceil(cost - invest);
+        html += `<div class="stock-item skip" style="border-left:3px solid #8A2A2A">
+          <div><div class="stock-name">${s.name}${badge}</div>
+          <div class="stock-sub err">${needed > 0 ? `не хватает ${needed.toLocaleString()} ₽` : `1 лот = ${cost.toLocaleString()} ₽`}</div></div>
+          <div style="font-weight:700;font-size:13px;color:#5A1A1A">пропускаем</div></div>`;
+      }
+    });
+    if (!lkohActive) html += pendingRow();
+    if (leftover > 0) html += `<div class="tip">💰 Остаток ${Math.round(leftover).toLocaleString()} ₽ — оставляем до следующих покупок</div>`;
+  }
+  card.innerHTML = html;
+}
+
+function pendingRow() {
+  return `<div class="stock-item pending" style="border-left:3px solid #C8A040">
+    <div><div class="stock-name">Лукойл</div>
+    <div class="stock-sub" style="color:#7A5010">Подключается в октябре 2026 · 1 лот = ${lc('lkoh').toLocaleString()} ₽</div></div>
+    <div style="font-weight:700;font-size:12px;color:#C8A040">⏳ скоро</div></div>`;
+}
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/Investtracker/sw.js').catch(() => {});
+}
+
+render();
+</script>
+</body>
+</html>
